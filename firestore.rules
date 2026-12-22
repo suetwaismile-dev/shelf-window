@@ -1,0 +1,188 @@
+rules_version = '2';
+// 書窗 Shelf Window 的資料庫權限。
+// - books：大家的書架。誰都看得到（沒登入也行）；登入的人可以加書；只有站主能移除。
+// - config/hidden：站主從書架隱藏的示範書目（data/books.json 裡的書）。
+// - reviews：公開（v == 'pub'，登入的人都看得到）和私人（v == 'priv'，只有本人）書評，每人每本書一則。
+// - anon：匿名書評，文件裡沒有作者；作者和書評的對應只記在 users/{uid}/anon，只有本人讀得到。
+// - lists：書友書單，公開的大家看得到，私人的只有主人看得到；只有主人能改，主人或站主能刪。
+// - reading：每個人的想讀、在讀、讀完。登入的書友都看得到，只有本人能改。
+// - 書評的 sp 欄位：有劇透，別人要點開才看得到。
+// - people：書友名單（名字），推薦書時選人用。
+// - reads / readMembers / readPosts：共讀。站主開共讀；每個人記自己讀到第幾章、在某一章留言。
+//   還沒讀到的章節的留言由網頁收起來（朋友之間的約定，資料庫本身不擋）。
+// - recs：指定推薦。只有寄出和收到的人看得到；收到的人只能填回覆。
+// - quotes：摘句牆。登入的人都看得到，本人或站主能刪。
+// 站主 = config/admins 文件裡 emails 陣列中的帳號。
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/config/admins)
+        && request.auth.token.email in get(/databases/$(database)/documents/config/admins).data.emails;
+    }
+    function str(v, n) { return v is string && v.size() <= n; }
+
+    match /config/admins {
+      allow read: if signedIn();
+      allow write: if false;
+    }
+    match /config/hidden {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['ids'])
+        && request.resource.data.ids is list && request.resource.data.ids.size() <= 2000;
+    }
+
+    match /books/{id} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['title', 'author', 'titleEn', 'authorEn', 'wd', 'year', 'isbn', 'covers', 'links', 'summary', 'sources', 'addedBy', 'addedByName', 'ts'])
+        && str(request.resource.data.titleEn, 300) && str(request.resource.data.authorEn, 300) && str(request.resource.data.wd, 20)
+        && request.resource.data.addedBy == request.auth.uid
+        && str(request.resource.data.title, 300) && request.resource.data.title.size() > 0
+        && str(request.resource.data.author, 300)
+        && str(request.resource.data.year, 12)
+        && str(request.resource.data.isbn, 20)
+        && request.resource.data.covers is list && request.resource.data.covers.size() <= 4
+        && request.resource.data.links is map && request.resource.data.links.size() <= 6
+        && str(request.resource.data.summary, 1000)
+        && request.resource.data.sources is list && request.resource.data.sources.size() <= 6
+        && str(request.resource.data.addedByName, 100)
+        && request.resource.data.ts is int;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    match /reviews/{rid} {
+      allow read: if signedIn() && (resource.data.uid == request.auth.uid || resource.data.v == 'pub');
+      allow create, update: if signedIn()
+        && rid.matches(request.auth.uid + '__.+')
+        && request.resource.data.keys().hasOnly(['book', 'uid', 'name', 's', 't', 'sp', 'v', 'ts'])
+        && request.resource.data.sp is bool
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.v in ['pub', 'priv']
+        && request.resource.data.s is int && request.resource.data.s >= 1 && request.resource.data.s <= 5
+        && str(request.resource.data.t, 2000)
+        && str(request.resource.data.name, 100)
+        && str(request.resource.data.book, 300)
+        && request.resource.data.ts is int;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    match /users/{uid}/anon/{rid} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['book', 'ts'])
+        && str(request.resource.data.book, 300);
+    }
+    match /anon/{rid} {
+      function okAnon() {
+        return request.resource.data.keys().hasOnly(['book', 's', 't', 'sp', 'v', 'ts'])
+          && request.resource.data.sp is bool
+          && request.resource.data.v == 'anon'
+          && request.resource.data.s is int && request.resource.data.s >= 1 && request.resource.data.s <= 5
+          && str(request.resource.data.t, 2000)
+          && str(request.resource.data.book, 300)
+          && request.resource.data.ts is int;
+      }
+      allow read: if signedIn();
+      allow create: if signedIn() && okAnon()
+        && existsAfter(/databases/$(database)/documents/users/$(request.auth.uid)/anon/$(rid));
+      allow update: if signedIn() && okAnon()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/anon/$(rid));
+      allow delete: if signedIn() && (exists(/databases/$(database)/documents/users/$(request.auth.uid)/anon/$(rid)) || isAdmin());
+    }
+
+    match /lists/{id} {
+      function okList() {
+        return request.resource.data.keys().hasOnly(['owner', 'ownerName', 'title', 'note', 'v', 'books', 'ts'])
+          && request.resource.data.owner == request.auth.uid
+          && str(request.resource.data.ownerName, 100)
+          && str(request.resource.data.title, 100) && request.resource.data.title.size() > 0
+          && str(request.resource.data.note, 300)
+          && request.resource.data.v in ['pub', 'priv']
+          && request.resource.data.books is list && request.resource.data.books.size() <= 200
+          && request.resource.data.ts is int;
+      }
+      allow read: if signedIn() && (resource.data.v == 'pub' || resource.data.owner == request.auth.uid);
+      allow create: if signedIn() && okList();
+      allow update: if signedIn() && resource.data.owner == request.auth.uid && okList();
+      allow delete: if signedIn() && (resource.data.owner == request.auth.uid || isAdmin());
+    }
+
+    match /reading/{rid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && rid.matches(request.auth.uid + '__.+')
+        && request.resource.data.keys().hasOnly(['book', 'uid', 'name', 'st', 'ts'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.st in ['want', 'reading', 'done']
+        && str(request.resource.data.book, 300)
+        && str(request.resource.data.name, 100)
+        && request.resource.data.ts is int;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    match /people/{uid} {
+      allow read: if signedIn();
+      allow write: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'ts']) && str(request.resource.data.name, 100);
+    }
+
+    match /reads/{id} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['book', 'host', 'hostName', 'chapters', 'ts'])
+        && str(request.resource.data.book, 300) && str(request.resource.data.hostName, 100)
+        && request.resource.data.chapters is int && request.resource.data.chapters >= 1 && request.resource.data.chapters <= 500;
+      allow delete: if isAdmin();
+    }
+    match /readMembers/{mid} {
+      allow read: if signedIn();
+      allow create, update: if signedIn()
+        && mid.matches('.+__' + request.auth.uid)
+        && request.resource.data.keys().hasOnly(['read', 'uid', 'name', 'ch', 'ts'])
+        && request.resource.data.uid == request.auth.uid
+        && str(request.resource.data.read, 100) && str(request.resource.data.name, 100)
+        && request.resource.data.ch is int && request.resource.data.ch >= 0 && request.resource.data.ch <= 500;
+      allow delete: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+    match /readPosts/{pid} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['read', 'uid', 'name', 'ch', 't', 'ts'])
+        && request.resource.data.uid == request.auth.uid
+        && str(request.resource.data.read, 100) && str(request.resource.data.name, 100)
+        && request.resource.data.ch is int && request.resource.data.ch >= 1 && request.resource.data.ch <= 500
+        && str(request.resource.data.t, 2000) && request.resource.data.t.size() > 0;
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+
+    match /recs/{id} {
+      allow read: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['book', 'from', 'fromName', 'to', 'toName', 'why', 'reply', 'rts', 'ts'])
+        && request.resource.data.from == request.auth.uid && request.resource.data.to is string && request.resource.data.to != request.auth.uid
+        && str(request.resource.data.book, 300) && str(request.resource.data.fromName, 100) && str(request.resource.data.toName, 100)
+        && str(request.resource.data.why, 500) && request.resource.data.reply == '';
+      allow update: if signedIn() && resource.data.to == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reply', 'rts'])
+        && str(request.resource.data.reply, 1000);
+      allow delete: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid || isAdmin());
+    }
+
+    match /quotes/{id} {
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['book', 'uid', 'name', 'text', 'page', 'ts'])
+        && request.resource.data.uid == request.auth.uid
+        && str(request.resource.data.book, 300) && str(request.resource.data.name, 100)
+        && str(request.resource.data.text, 300) && request.resource.data.text.size() > 0
+        && str(request.resource.data.page, 20);
+      allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAdmin());
+    }
+  }
+}

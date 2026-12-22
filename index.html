@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>書窗 Shelf Window</title>
+<meta name="claude:search" content="書窗 Shelf Window，一個朋友之間共用的書單網站，是影窗的姊妹站。有站長推薦、大家共用的書架和每個人按主題開的書單；可以聯網搜書加入書架、標記想讀在讀讀完，並寫公開、匿名或私人的書評。畫面像一排直書書脊的書架，類似小型的讀書社群或共享書目。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
+<style>
+
+:root{color-scheme:light dark;
+/* 配色：跟「珍奇櫃」共用同一組值（色票 A）。淺色＝米白底、黑字、黑頁首配黃標題；深色＝黑底，頁首換成黃底黑字。 */
+--yellow:#ffd400;--black:#0b0b0b;--paper:#f6f5f1;
+--bg:light-dark(var(--paper),var(--black));--ink:light-dark(var(--black),#f1f0ea);--mute:light-dark(#55554f,#a3a29a);
+--line:light-dark(var(--black),#4a4a45);--soft:light-dark(#d6d4cc,#2a2a27);--card:light-dark(#ffffff,#161615);--panel:light-dark(#efeee8,#121211);
+--ind:light-dark(var(--black),var(--yellow));--ind-ink:light-dark(#f1f0ea,var(--black));--ind-mute:light-dark(#b4b3ab,#4a4100);
+--ind-acc:light-dark(var(--yellow),var(--black));--title:light-dark(var(--yellow),var(--black));
+--acc:var(--yellow);--on-acc:var(--black);--hot:light-dark(var(--black),var(--yellow));
+--cv0:light-dark(var(--black),#1e1e1c);--cv0-ink:var(--yellow);--cv1:var(--yellow);--cv1-ink:var(--black);
+--cv2:light-dark(#3c3c38,#4a4a45);--cv2-ink:#f1f0ea;--cv3:#f1f0ea;--cv3-ink:var(--black);
+--sans:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);overflow-x:clip}
+h1,h2,h3,.wk{font-family:var(--sans);font-weight:900}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+header :focus-visible{outline-color:var(--title)}
+.band{padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--ind);color:var(--ind-ink);padding-top:14px;padding-bottom:30px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:900;margin-right:auto}
+.seal{width:34px;height:34px;border-radius:0;background:var(--ind-acc);color:var(--ind);font-weight:900;display:grid;place-items:center;font-size:17px}
+nav{display:flex;gap:4px}
+nav button,.ghost{background:transparent;border:1px solid transparent;color:inherit;min-height:44px;padding:0 14px;border-radius:0}
+.signin{background:var(--ind-acc);color:var(--ind);border:0;min-height:44px;padding:0 18px;border-radius:0;font-weight:600}
+h1{font-size:clamp(36px,6vw,56px);line-height:1.02;margin:28px 0 10px;color:var(--title);letter-spacing:.02em}
+.lead{margin:0 0 20px;color:var(--ind-mute);max-width:60ch}
+.search{position:relative;max-width:720px}
+.search input{width:100%;min-height:52px;font-size:17px;border-radius:0;border:1.5px solid var(--ind-ink);padding:0 16px;background:#fff;color:#17181c}
+.results{position:absolute;z-index:5;left:0;right:0;top:58px;background:var(--card);color:var(--ink);border-radius:0;border:1.5px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.35);overflow:hidden}
+.results[hidden]{display:none}
+.res{display:flex;gap:12px;align-items:center;padding:10px 14px;border-top:1px solid var(--soft)}
+.res:first-child{border-top:0}
+.res .t{font-weight:600}.res .m{font-size:14px;color:var(--mute)}
+.res .add{margin-left:auto;flex:none;min-height:40px;padding:0 14px;border-radius:0;border:1px solid var(--line);background:transparent;color:var(--ink);font-weight:600}
+.res .add[disabled]{border-color:var(--soft);color:var(--mute);cursor:default}
+.srcs{display:flex;gap:4px;flex-wrap:wrap;margin-top:3px}
+.src{font-size:13px;padding:0 7px;border-radius:0;background:var(--panel);color:var(--mute)}
+.reshead{padding:8px 14px;font-size:14px;color:var(--mute);background:var(--panel)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;padding-top:28px;padding-bottom:48px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:18px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-right:auto}
+.tabs button{min-height:40px;padding:0 14px;border-radius:0;border:1.5px solid var(--line);background:transparent}
+.tabs button[aria-pressed=true]{background:var(--acc);color:var(--on-acc);border-color:var(--line);font-weight:700}
+select{min-height:40px;border-radius:0;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:16px}
+.shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 18px}
+.book{background:none;border:0;padding:0;text-align:left;display:flex;flex-direction:column;gap:8px}
+.cover{aspect-ratio:2/3;border-radius:0;position:relative;overflow:hidden;border:1px solid var(--line);transition:transform .15s}
+.book:hover .cover{transform:translateY(-6px)}
+@media(prefers-reduced-motion:reduce){.cover{transition:none}}
+.cover .vt{position:absolute;top:14px;right:14px;writing-mode:vertical-rl;font-weight:900;font-size:clamp(18px,2.4vw,24px);letter-spacing:.08em;line-height:1.2;max-height:78%}
+.cover .va{position:absolute;bottom:14px;left:14px;font-size:13px;opacity:.85}
+.cover .lab{position:absolute;top:16px;left:14px;width:22px;height:22px;border-radius:0;background:transparent;color:inherit;border:1.5px solid currentColor;font-weight:900;font-size:12px;display:grid;place-items:center}
+.book .bt{font-weight:600;line-height:1.3}
+.book .bm{font-size:14px;color:var(--mute)}
+.stars{color:var(--hot);letter-spacing:1px}
+.status{font-size:13px;color:var(--hot);font-weight:700}
+aside h2{font-size:22px;margin:0 0 12px}
+.feed{display:flex;flex-direction:column;gap:14px}
+.fi{border-top:1px solid var(--soft);padding-top:12px}
+.fi .who{font-size:14px;color:var(--mute)}
+.fi .bk{font-weight:600}
+.fi p{margin:4px 0 0;font-size:15px}
+.tag{font-size:13px;padding:0 8px;border-radius:0;border:1px solid var(--soft);color:var(--mute);margin-left:6px}
+.note{font-size:13px;color:var(--mute)}
+dialog{border:1.5px solid var(--line);box-shadow:0 20px 60px rgba(0,0,0,.35);border-top:10px solid var(--acc);border-radius:0;padding:0;width:min(760px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(11,11,11,.6)}
+.dh{display:grid;grid-template-columns:140px minmax(0,1fr);gap:20px;padding:22px}
+@media(max-width:520px){.dh{grid-template-columns:96px minmax(0,1fr);gap:14px;padding:16px}}
+.dh h2{font-size:clamp(26px,4vw,34px);line-height:1.1;margin:0 0 6px}
+.dh p{margin:6px 0}
+.x{position:sticky;top:0;float:right;margin:10px;width:44px;height:44px;border-radius:0;border:1.5px solid var(--line);background:var(--card);font-size:20px}
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.seg button{min-height:40px;padding:0 14px;border-radius:0;border:1.5px solid var(--line);background:transparent}
+.seg button[aria-pressed=true]{background:var(--acc);border-color:var(--line);color:var(--on-acc);font-weight:700}
+.sec{padding:4px 22px 22px}
+@media(max-width:520px){.sec{padding:4px 16px 16px}}
+.sec h3{font-size:20px;margin:16px 0 10px}
+.rv{border-top:1px solid var(--soft);padding:12px 0}
+.rv .who{font-size:14px;color:var(--mute)}
+.rv p{margin:4px 0 0}
+form{background:var(--panel);border-radius:0;padding:16px;display:flex;flex-direction:column;gap:12px}
+.rate{display:flex;gap:2px}
+.rate button{width:44px;height:44px;border:0;background:transparent;font-size:26px;color:var(--soft)}
+.rate button.on{color:var(--hot)}
+textarea{width:100%;min-height:110px;border-radius:0;border:1.5px solid var(--line);background:var(--card);padding:10px 12px;font-size:16px;resize:vertical}
+.vis{display:flex;flex-wrap:wrap;gap:8px}
+.vis label{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:0;border:1.5px solid var(--line);background:var(--card)}
+.vis input{width:18px;height:18px;accent-color:var(--hot)}
+.go{align-self:flex-start;min-height:44px;padding:0 22px;border-radius:0;border:1.5px solid var(--line);background:var(--acc);color:var(--on-acc);font-weight:800}
+.login form{background:none;padding:22px}
+.login input{min-height:48px;border-radius:0;border:1px solid var(--soft);background:var(--card);padding:0 12px;font-size:16px}
+.picks{background:var(--panel);padding-top:28px;padding-bottom:30px}
+.sh{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:16px;border-top:3px solid var(--line);padding-top:22px}
+.sh h2{font-size:clamp(24px,3.4vw,32px);line-height:1.15;margin:0;display:flex;align-items:center;gap:12px}
+.sh h2::before{content:"";width:14px;height:28px;background:var(--acc);border:1px solid var(--line)}
+.prow{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:18px}
+.pick{display:grid;grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:start;background:var(--card);border-radius:0;padding:14px;border:1px solid var(--line);text-align:left}
+.pick .bt{font-weight:600}.pick p{margin:6px 0 0;font-size:15px}
+.sync{font-size:13px;color:var(--mute)}
+.lists{padding-top:28px;padding-bottom:40px;border-top:1px solid var(--soft)}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:18px}
+.lst{background:var(--card);border:1px solid var(--line);border-radius:0;padding:16px}
+.lst h3{font-size:20px;margin:0}
+.lst .who{font-size:14px;color:var(--mute)}
+.lst ol{margin:10px 0 0;padding-left:1.3em}
+.lst li button{background:none;border:0;padding:4px 0;text-align:left;color:var(--ink);text-decoration:underline;text-decoration-color:var(--soft);text-underline-offset:3px}
+.newl{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.newl select{min-height:44px}
+.newl input{flex:1 1 220px;min-height:44px;border-radius:0;border:1.5px solid var(--line);background:var(--card);padding:0 12px;font-size:16px}
+.newl button,.mini{min-height:44px;padding:0 16px;border-radius:0;border:1.5px solid var(--line);background:transparent;font-weight:600}
+.newl button:hover,.mini:hover,.tabs button:hover,.seg button:hover{background:var(--acc);color:var(--on-acc)}
+.del{min-height:36px;padding:0 12px;border-radius:0;border:1px solid var(--line);background:transparent;color:var(--ink);text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:2px;font-size:14px;margin-left:8px}
+.addto{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.role{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+footer{border-top:1px solid var(--soft);padding-top:18px;padding-bottom:28px;color:var(--mute);font-size:14px}
+.mode{background:var(--acc);color:var(--on-acc);font-weight:600;font-size:14px;padding:8px max(5vw,16px);text-align:center}
+.mode[hidden]{display:none}
+.user{display:flex;align-items:center;gap:8px;font-size:15px}
+.user[hidden],.signin[hidden]{display:none}
+.stat{font-size:13px;color:var(--mute);padding:8px 14px;background:var(--panel)}
+.manual{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;padding:12px 14px;border-top:1px solid var(--soft)}
+.manual input{min-height:44px;border-radius:0;border:1.5px solid var(--line);background:var(--card);padding:0 10px;font-size:16px}
+.cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pick .cover{width:84px}
+.rm{background:none;border:0;color:var(--mute);min-height:32px;padding:0 6px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:0;font-size:15px;z-index:20;max-width:calc(100vw - 32px)}
+.toast[hidden]{display:none}
+.view[hidden]{display:none}
+.logo .en{font-size:12px;font-weight:700;letter-spacing:.08em;margin-left:8px;color:var(--ind-mute)}
+.badge:not(:empty){display:inline-block;margin-left:6px;min-width:20px;padding:0 6px;border-radius:0;background:var(--ind-acc);color:var(--ind);font-weight:800;font-size:12px;line-height:20px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+.rcard{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:0;padding:14px}
+.prow2{display:grid;grid-template-columns:5em minmax(0,1fr) 3.5em;align-items:center;gap:8px;font-size:14px;margin-top:4px}
+.pbar{height:8px;border-radius:0;background:var(--soft);overflow:hidden}.pbar span{display:block;height:100%;background:var(--acc)}
+.chap h4{margin:14px 0 4px;font-size:16px;color:var(--hot);font-weight:800}
+#rpForm{margin-top:14px}
+.more{margin-top:10px}.more summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--hot);font-weight:700}
+.more form{margin-top:6px}.more select,.more input{min-height:44px;border-radius:0;border:1.5px solid var(--line);background:var(--card);padding:0 10px;font-size:16px}
+.recs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:28px}
+.rec{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--soft)}
+.rec p{margin:4px 0}.rec .reply{background:var(--panel);border-radius:0;padding:8px 10px}
+.rcov{background:none;border:0;padding:0}.rec form{display:flex;flex-direction:column;gap:6px;background:none;padding:0}
+.rec textarea{min-height:70px}
+.qwall{columns:3 260px;column-gap:18px}
+.qcard{break-inside:avoid;margin:0 0 18px;background:var(--card);border:1px solid var(--line);border-radius:0;overflow:hidden}
+.qimg{display:block;width:100%;height:150px;border:0;border-bottom:1px solid var(--line);padding:0;position:relative;overflow:hidden}
+.qimg img{width:100%;height:100%;object-fit:cover;display:block}
+.qimg .vt{position:absolute;top:12px;right:14px;writing-mode:vertical-rl;font-weight:900;font-size:22px}
+.qcard blockquote{margin:14px 16px 6px;font-weight:700;font-size:18px;line-height:1.6}
+.qcard figcaption{margin:0 16px 14px;font-size:14px}
+.films{padding-left:1.1em;margin:6px 0}.films li{margin:6px 0}.films a{color:var(--hot)}
+.trn{margin:4px 0 0;font-size:13px;color:var(--mute)}
+.trd{margin:4px 0 0}
+.link{background:none;border:0;padding:6px 0;min-height:32px;color:var(--hot);text-decoration:underline;text-underline-offset:3px}
+nav button[aria-current=page]{background:var(--ind-acc);color:var(--ind);font-weight:700}
+.langs{display:flex;border:1px solid var(--ind-ink);border-radius:0;overflow:hidden}
+.langs button{background:transparent;border:0;color:inherit;min-height:40px;min-width:44px;padding:0 10px}
+.langs button[aria-pressed=true]{background:var(--ind-acc);color:var(--ind);font-weight:700}
+.readers{font-size:13px;color:var(--hot)}
+.rd{margin-top:10px;font-size:15px;display:flex;flex-direction:column;gap:2px}
+.rd b{display:inline-block;min-width:4.5em;color:var(--mute);font-weight:600}
+.spoil{display:block;width:100%;text-align:left;margin-top:6px;min-height:44px;padding:8px 12px;border-radius:0;border:1px dashed var(--line);background:var(--panel);color:var(--mute)}
+.spchk{display:flex;align-items:center;gap:8px;min-height:44px}
+.spchk input{width:18px;height:18px;accent-color:var(--hot)}
+.pager{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:22px}
+.pager:empty{display:none}
+.pager button{min-height:44px;padding:0 18px;border-radius:0;border:1.5px solid var(--line);background:var(--card)}
+.pager button[disabled]{opacity:.4;cursor:default}
+@media(max-width:600px){.top nav{order:5;width:100%;overflow-x:auto}.logo{font-size:20px}}
+a.src{text-decoration:none}a{color:inherit}
+</style>
+</head>
+<body>
+<div class="mode" id="modeBar" hidden></div>
+<header class="band">
+ <div class="wrap">
+  <div class="top">
+   <div class="logo wk"><span class="seal" data-i18n="書">書</span><span><span data-i18n="書窗">書窗</span><small class="en" lang="en">Shelf Window</small></span></div>
+   <nav aria-label="menu"><button data-view="picks" data-i18n="站長推薦">站長推薦</button><button data-view="shelf" data-i18n="大家的書架">大家的書架</button><button data-view="lists" data-i18n="書友書單">書友書單</button><button data-view="reads" data-i18n="共讀">共讀</button><button data-view="quotes" data-i18n="摘句牆">摘句牆</button><button data-view="recs"><span data-i18n="互相推薦">互相推薦</span><span class="badge" id="recBadge"></span></button></nav>
+   <div class="langs" role="group" aria-label="語言 Language"><button data-lang="hant" lang="zh-Hant">繁</button><button data-lang="hans" lang="zh-Hans" data-keep>简</button><button data-lang="en" lang="en">EN</button></div>
+   <div class="user" id="userBox" hidden><span id="userName"></span><button class="ghost" id="signout" data-i18n="登出">登出</button></div>
+   <button class="signin" id="signin" hidden data-i18n="用 Google 登入">用 Google 登入</button>
+  </div>
+  <h1 data-i18n="大家一起讀的書">大家一起讀的書</h1>
+  <p class="lead" data-i18n="搜一本書加進書架，標記想讀、在讀或讀完，再寫幾句書評給朋友看。">搜一本書加進書架，標記想讀、在讀或讀完，再寫幾句書評給朋友看。</p>
+  <div class="search">
+   <input id="q" type="search" data-i18n-ph="輸入書名、作者或 ISBN，例如：局外人、三體、Dawkins" autocomplete="off" data-i18n-al="搜書">
+   <div class="results" id="results" hidden></div>
+  </div>
+ </div>
+</header>
+
+<section class="band picks view" id="picks" data-view-of="picks">
+ <div class="wrap">
+  <div class="sh"><h2 data-i18n="站長推薦">站長推薦</h2><span class="sync" id="syncInfo"></span></div>
+  <div class="prow" id="prow"></div>
+  <div class="pager" id="pickPager"></div>
+ </div>
+</section>
+
+<main class="band wrap view" data-view-of="shelf">
+ <section id="shelfSec">
+  <div class="sh"><h2 data-i18n="大家的書架">大家的書架</h2><span class="sync" data-i18n="誰都可以加書、寫書評">誰都可以加書、寫書評</span></div>
+  <div class="bar">
+   <div class="tabs" id="tabs"></div>
+   <label class="note" for="sort" data-i18n="排序">排序</label>
+   <select id="sort"><option value="new" data-i18n="最新加入">最新加入</option><option value="rate" data-i18n="評分最高">評分最高</option><option value="count" data-i18n="書評最多">書評最多</option><option value="readers" data-i18n="最多人在讀">最多人在讀</option></select>
+  </div>
+  <div class="shelf" id="shelf"></div>
+  <div class="pager" id="shelfPager"></div>
+ </section>
+ <aside id="feedBox">
+  <h2 data-i18n="朋友最近寫的">朋友最近寫的</h2>
+  <div class="feed" id="feed"></div>
+ </aside>
+</main>
+
+<section class="band lists view" id="listsSec" data-view-of="lists">
+ <div class="wrap">
+  <div class="sh"><h2 data-i18n="書友書單">書友書單</h2><span class="sync" data-i18n="每個人都可以按主題開自己的書單，自己取名，自己決定公開還是私人">每個人都可以按主題開自己的書單，自己取名，自己決定公開還是私人</span></div>
+  <div class="lgrid" id="lgrid"></div>
+  <div class="pager" id="listPager"></div>
+  <form class="newl" id="newList"><input id="newListTitle" data-i18n-ph="幫新書單取個名字，例如：寫論文時讀的書" data-i18n-al="新書單名稱" maxlength="100"><select id="newListVis" data-i18n-al="誰看得到"><option value="pub" data-i18n="公開">公開</option><option value="priv" data-i18n="私人，只有我看得到">私人，只有我看得到</option></select><button type="submit" data-i18n="建立">建立</button></form>
+ </div>
+</section>
+
+<section class="band view" data-view-of="reads">
+ <div class="wrap">
+  <div class="sh"><h2 data-i18n="共讀">共讀</h2><span class="sync" data-i18n="按章節討論，每個人只看得到自己讀到的章節">按章節討論，每個人只看得到自己讀到的章節</span></div>
+  <div class="rgrid" id="rgrid"></div>
+ </div>
+</section>
+
+<section class="band view" data-view-of="quotes">
+ <div class="wrap">
+  <div class="sh"><h2 data-i18n="摘句牆">摘句牆</h2><span class="sync" data-i18n="書友摘下來的短句，點封面看那本書">書友摘下來的短句，點封面看那本書</span></div>
+  <div class="qwall" id="qwall"></div>
+  <div class="pager" id="quotePager"></div>
+ </div>
+</section>
+
+<section class="band view" data-view-of="recs">
+ <div class="wrap recs">
+  <div><div class="sh"><h2 data-i18n="推薦給我的">推薦給我的</h2></div><div id="recIn"></div></div>
+  <div><div class="sh"><h2 data-i18n="我推薦出去的">我推薦出去的</h2></div><div id="recOut"></div></div>
+ </div>
+</section>
+
+<footer class="band"><div class="wrap role" id="foot"><span data-i18n="書目和封面來自">書目和封面來自</span> <a href="https://books.google.com/" target="_blank" rel="noopener">Google Books</a> (Powered by Google) · <a href="https://openlibrary.org/" target="_blank" rel="noopener">Open Library</a> · <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a><span data-i18n="；封面版權歸各出版社所有。">；封面版權歸各出版社所有。</span></div></footer>
+
+<dialog id="dlg"><button class="x" id="dlgX" data-i18n-al="關閉">×</button><div id="dlgBody"></div></dialog>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="zh-chars.js"></script>
+<script src="firebase-config.js"></script>
+<script src="books-config.js"></script>
+<script src="search.js"></script>
+<script src="i18n.js"></script>
+<script src="translate.js"></script>
+<script src="films.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const I = window.I18N, T = I.T;
+// 封面色塊：跟「珍奇櫃」一樣的四種（黑配黃字、黃配黑字、灰配米字、米配黑字）。
+const cv = t => { const n = hash(t) % 4; return `background:var(--cv${n});color:var(--cv${n}-ink)`; };
+const hash = s => [...String(s)].reduce((a,c)=>(a*31+c.codePointAt(0))>>>0,7);
+const safeImg = u => /^https:\/\/[^"'<>\s\\]+$/.test(u || "") ? u : "";
+// 封面：依序試每一張候選圖，全部載不到（例如在大陸沒開 VPN）就顯示色塊封面。
+const coverList = b => [...new Set([...(b.covers || []), b.cover, ...(b.isbn ? window.BookSearch.coversFor([], [b.isbn]) : [])].map(safeImg).filter(Boolean))].slice(0, 4);
+window.nextCover = img => { const rest = (img.dataset.next || "").split(" ").filter(Boolean); if (rest.length) { img.dataset.next = rest.slice(1).join(" "); img.src = rest[0]; } else img.remove(); };
+const cover = b => { const h = hash(b.title); const cs = coverList(b);
+ return `<div class="cover" style="${cv(b.title)}"><span class="lab">書</span><span class="vt">${esc(tt(b))}</span><span class="va">${esc(ta(b))}</span>${cs.length?`<img src="${esc(cs[0])}" data-next="${esc(cs.slice(1).join(" "))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="nextCover(this)">`:""}</div>`; };
+const stars = n => "★".repeat(Math.round(n)) + "☆".repeat(5-Math.round(n));
+const VIS = {pub:"公開",anon:"匿名",priv:"私人"};
+const STATUS = {want:"想讀",reading:"在讀",done:"讀完"};
+const day = ts => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+const BS = window.BookSearch;
+const keysOf = b => BS.keysOf({...b, isbns: b.isbns || (b.isbn ? [b.isbn] : [])});
+// 英文介面時顯示書的官方英文書名和作者名（搜書來源有的話），沒有就顯示原文。
+const tt = b => I.lang === "en" && b.titleEn ? b.titleEn : b.title;
+const ta = b => I.lang === "en" && b.authorEn ? b.authorEn : b.author;
+const joinNames = ns => I.lang === "en" ? ns.join(", ") : ns.join("、");
+
+// Fake online results, used only in demo mode when no real source answers (for example inside a preview frame).
+const DEMO_ONLINE = [
+ {title:"異鄉人",author:"卡繆",year:"1942",sources:["Google Books","Open Library"]},
+ {title:"薛西弗斯的神話",author:"卡繆",year:"1942",sources:["Google Books","Wikidata"]},
+ {title:"三體Ⅱ：黑暗森林",author:"劉慈欣",year:"2008",sources:["Google Books","Open Library","Wikidata"]},
+ {title:"The Extended Phenotype",author:"Richard Dawkins",year:"1982",sources:["Google Books","Open Library","Wikidata"]},
+ {title:"許三觀賣血記",author:"余華",year:"1995",sources:["Google Books"]},
+ {title:"海邊的卡夫卡",author:"村上春樹",year:"2002",sources:["Google Books","Open Library","Wikidata"]},
+ {title:"物種起源",author:"達爾文",year:"1859",sources:["Google Books","Open Library","Wikidata"]}
+];
+
+const S = {seed:[], picks:[], books:[], reviews:[], lists:[], reading:[], people:[], reads:[], recs:[], quotes:[], status:{}, hidden:[], user:null, admin:false, store:null, ui:{view:"picks", page:{picks:0, shelf:0, lists:0, quotes:0}, tab:"all", sort:"new", open:null, draft:{s:0,t:"",v:"pub",sp:false}, q:"", res:null, shown:new Set(), tr:{}, films:{}}};
+
+// ---- 讀取資料 ----
+const allBooks = () => { const h = new Set(S.hidden); return [...S.seed.map(b=>({...b, addedByName: b.addedBy})), ...S.books].filter(b => !h.has(b.id)); };
+const pickBooks = () => S.picks.map(p => ({...p, id: "pick:"+p.id, sources: [p.syncedFrom || "我的書單"]}));
+const findBook = id => allBooks().find(b=>b.id===id) || pickBooks().find(b=>b.id===id);
+const onShelf = b => { const ks = new Set(keysOf(b)); return allBooks().find(x => keysOf(x).some(k => ks.has(k))); };
+const revsOf = id => S.reviews.filter(r => r.book === id);
+const stat = id => { const rs = revsOf(id).filter(r=>r.v!=="priv"); return {avg: rs.length ? rs.reduce((a,r)=>a+r.s,0)/rs.length : 0, n: revsOf(id).length}; };
+const readersOf = (id, st) => S.reading.filter(r => r.book === id && (!st || r.st === st));
+const nameOf = r => S.user && r.uid === S.user.uid ? T("我") : (r.name || T("書友"));
+const who = r => r.v === "anon" ? (r.uid && S.user && r.uid === S.user.uid ? T("我（匿名）") : T("匿名書友")) : (r.name || T("書友"));
+const mine = r => S.user && r.uid === S.user.uid;
+const toast = msg => { const t = $("toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(()=>t.hidden=true, 3200); };
+const need = () => { if (!S.user) { toast(T("先登入才能這樣做")); return false; } return true; };
+const run = p => Promise.resolve(p).catch(e => toast(T("沒有成功：") + (e && e.message || T("請再試一次"))));
+// 書評翻譯：書評的語言和介面語言不同時，旁邊有「翻譯」按鈕，按了才翻；原文不會被改掉。
+const trKey = r => r.id + "|" + I.lang;
+const reviewText = (r, cls = "") => {
+ if (r.sp && !mine(r) && !S.ui.shown.has(r.id)) return `<button class="spoil ${cls}" data-spoil="${esc(r.id)}">${T("有劇透，點一下展開")}</button>`;
+ const tr = S.ui.tr[trKey(r)];
+ const can = window.TRANSLATE && window.TRANSLATE.needed(r.t, I.lang);
+ let h = `<p>${esc(r.t)}</p>`;
+ if (tr && tr.text && !tr.hide) h = `<p class="trd">${esc(tr.text)}</p><p class="trn">${esc(T("機器翻譯（{p}）", {p: tr.by}))} <button class="link" data-tro="${esc(r.id)}">${T("顯示原文")}</button></p>`;
+ else if (can) h += `<p class="trn"><button class="link" data-tr="${esc(r.id)}" ${tr && tr.busy ? "disabled" : ""}>${tr && tr.busy ? T("翻譯中…") : tr && tr.err ? T("翻譯失敗，再按一次重試") : T("翻譯")}</button></p>`;
+ return h;
+};
+const readingLine = id => {
+ const rs = readersOf(id, "reading"); if (!rs.length) return "";
+ const ns = rs.map(nameOf);
+ return `<span class="readers">${esc(ns.length > 2 ? T("{a} 等 {n} 人在讀", {a: joinNames(ns.slice(0,2)), n: ns.length, m: ns.length - 2}) : T("{a} 在讀", {a: joinNames(ns)}))}</span>`;
+};
+
+// ---- 分頁 ----
+// 三欄各是一頁（網址後面的 #picks、#shelf、#lists），書多的時候每頁只放一部分，用下面的頁碼翻。
+const PER = {picks: 12, shelf: 24, lists: 12, quotes: 12};
+const VIEWS = ["picks", "shelf", "lists", "reads", "quotes", "recs"];
+function page(kind, list){
+ const per = PER[kind], n = Math.max(1, Math.ceil(list.length / per));
+ const p = S.ui.page[kind] = Math.min(S.ui.page[kind], n - 1);
+ const box = $({picks:"pickPager", shelf:"shelfPager", lists:"listPager", quotes:"quotePager"}[kind]);
+ box.innerHTML = n > 1 ? `<button data-pg="${kind}|${p-1}" ${p===0?"disabled":""}>${T("上一頁")}</button><span>${T("第 {a} / {n} 頁", {a: p+1, n})}</span><button data-pg="${kind}|${p+1}" ${p>=n-1?"disabled":""}>${T("下一頁")}</button>` : "";
+ return list.slice(p * per, p * per + per);
+}
+function showView(){
+ const h = location.hash.slice(1);
+ S.ui.view = VIEWS.includes(h) ? h : "picks";
+ document.querySelectorAll("[data-view-of]").forEach(el => el.hidden = el.dataset.viewOf !== S.ui.view);
+ document.querySelectorAll("nav [data-view]").forEach(b => b.setAttribute("aria-current", b.dataset.view === S.ui.view ? "page" : "false"));
+}
+addEventListener("hashchange", () => { showView(); scrollTo(0, 0); });
+
+// ---- 畫面 ----
+function drawTop(){
+ const demo = S.store && S.store.kind === "demo";
+ $("modeBar").hidden = !demo && !S.offline;
+ $("modeBar").textContent = S.offline ? T("連不上 Google，登入和書友的書評暫時看不到（在大陸要開 VPN）。書架和搜書照樣能用。") : T("示範模式：還沒接上資料庫，你做的改動重新整理後就會消失。");
+ $("signin").hidden = demo || !!S.user || !S.store;
+ $("userBox").hidden = !S.user || demo;
+ $("userName").textContent = S.user ? (S.user.name || "") + (S.admin ? T("（站長）") : "") : "";
+ document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === I.lang));
+ if (demo && S.store.people) {
+  const old = $("roleBox"); if (old) old.remove();
+  $("foot").insertAdjacentHTML("beforeend", `<span id="roleBox"> · <label for="role">${T("示範：用誰的身分看")}</label> <select id="role">${S.store.people.map(p=>`<option ${S.user&&S.user.name===p?"selected":""}>${esc(p)}</option>`).join("")}</select></span>`);
+ }
+}
+function drawPicks(){
+ const all = pickBooks(), ps = page("picks", all);
+ $("syncInfo").textContent = all.length ? T("從「我的書單」同步 {n} 本", {n: all.length}) + (S.picks[0].syncedAt ? ` · ${S.picks[0].syncedAt}` : "") : "";
+ $("prow").innerHTML = !all.length ? `<p class="note">${T("站長還沒有推薦書。")}</p>` : ps.map(p => { const sh = onShelf(p); return `<button class="pick" data-book="${esc(sh ? sh.id : p.id)}">${cover(p)}<span><span class="bt">${esc(tt(p))}</span><br><span class="sync">${esc(ta(p))}</span><p>${esc(p.blurb)}</p></span></button>`; }).join("");
+}
+function drawTabs(){
+ $("tabs").innerHTML = [["all","全部"],["want","我想讀"],["reading","我在讀"],["done","我讀完"]].map(([k,v])=>`<button data-tab="${k}" aria-pressed="${S.ui.tab===k}">${T(v)}</button>`).join("");
+}
+function drawShelf(){
+ const s = S.ui.sort;
+ const list = allBooks().filter(b => S.ui.tab==="all" || S.status[b.id]===S.ui.tab)
+  .sort((a,b)=> s==="rate" ? stat(b.id).avg-stat(a.id).avg : s==="count" ? stat(b.id).n-stat(a.id).n : s==="readers" ? readersOf(b.id).length-readersOf(a.id).length : String(b.ts||b.addedAt||"").localeCompare(String(a.ts||a.addedAt||""), undefined, {numeric:true}));
+ $("shelf").innerHTML = list.length ? page("shelf", list).map(b=>{const st=stat(b.id);return `<button class="book" data-book="${esc(b.id)}">${cover(b)}<span class="bt">${esc(tt(b))}</span><span class="bm">${esc(ta(b))}</span><span class="bm"><span class="stars">${st.n?stars(st.avg):""}</span> ${st.n?T("{n} 則書評",{n:st.n}):T("還沒有書評")}</span>${readingLine(b.id)}${S.status[b.id]?`<span class="status">${T("我"+STATUS[S.status[b.id]])}</span>`:""}</button>`}).join("") : (page("shelf", []), `<p class="note">${S.ui.tab==="all"?T("書架還是空的，從上面搜一本書加進來吧。"):T("這裡還沒有書。")}</p>`);
+}
+function drawFeed(){
+ const rs = S.reviews.filter(r=>r.v!=="priv").sort((a,b)=>b.ts-a.ts).slice(0,8);
+ $("feed").innerHTML = rs.length ? rs.map(r=>{const b=findBook(r.book);return `<div class="fi"><div class="who">${esc(who(r))} · ${esc(day(r.ts).slice(5))}</div><div class="bk">${b?`<button class="rm" style="padding:0;color:var(--ink);font-weight:600" data-book="${esc(b.id)}">《${esc(tt(b))}》</button>`:""} <span class="stars">${stars(r.s)}</span></div>${reviewText(r)}</div>`}).join("") : `<p class="note">${S.user||S.store?.kind==="demo"?T("還沒有人寫書評。"):T("登入後就能看到朋友的書評。")}</p>`;
+}
+function drawLists(){
+ const ls = S.lists;
+ $("lgrid").innerHTML = ls.length ? page("lists", ls).map(l => { const own = S.user && l.owner === S.user.uid; const bs = (l.books||[]).map(findBook).filter(Boolean);
+  return `<div class="lst"><h3>${esc(l.title)}${l.v==="priv"?`<span class="tag">${T("私人")}</span>`:""}</h3><div class="who">${esc(T("{a} 的書單 · {n} 本", {a: l.ownerName, n: bs.length}))}${own?` <button class="del" style="border-color:var(--line);color:var(--ink)" data-lvis="${esc(l.id)}">${l.v==="priv"?T("改成公開"):T("改成私人")}</button>`:""}${own||S.admin?` <button class="del" data-ldel="${esc(l.id)}">${T("刪除書單")}</button>`:""}</div>${l.note?`<p style="margin:6px 0 0">${esc(l.note)}</p>`:""}${bs.length?`<ol>${bs.map(b=>`<li><button data-book="${esc(b.id)}">${esc(tt(b))}</button> <span class="note">${esc(ta(b))}</span>${own?` <button class="rm" data-lrm="${esc(l.id)}|${esc(b.id)}" aria-label="${T("從書單拿掉")}">×</button>`:""}</li>`).join("")}</ol>`:`<p class="note">${T("還沒有書。打開任何一本書，就能加進這張書單。")}</p>`}</div>`; }).join("") : `<p class="note">${S.user||S.store?.kind==="demo"?T("還沒有人開書單。"):T("登入後就能看到朋友的書單，也能開自己的。")}</p>`;
+ if (!ls.length) page("lists", []);
+}
+function drawAll(){ showView(); drawTop(); drawPicks(); drawTabs(); drawShelf(); drawFeed(); drawLists(); drawReads(); drawRecs(); drawQuotes(); if (S.ui.open && $("dlg").open) (S.ui.open.startsWith("read:") ? openRead(S.ui.open.slice(5)) : openBook(S.ui.open)); if (S.ui.res) drawResults(); }
+
+function openBook(id){
+ const b = findBook(id); if (!b) { if ($("dlg").open) $("dlg").close(); return; }
+ S.ui.open = id;
+ const st = stat(id), d = S.ui.draft, isPick = id.startsWith("pick:");
+ const pick = S.picks.find(p => keysOf({...p}).some(k => keysOf(b).includes(k)));
+ const rs = revsOf(id).sort((a,c)=>c.ts-a.ts);
+ const myLists = S.user ? S.lists.filter(l => l.owner === S.user.uid) : [];
+ const groups = Object.entries(STATUS).map(([k,v]) => [v, readersOf(id, k).map(nameOf)]).filter(([,ns]) => ns.length);
+ $("dlgBody").innerHTML = `
+ <div class="dh"><div>${cover(b)}</div><div>
+  <h2>${esc(tt(b))}</h2>
+  <p>${esc(ta(b))}${b.year?` · ${esc(b.year)}`:""}${b.isbn?` · ISBN ${esc(b.isbn)}`:""}</p>
+  <p><span class="stars">${st.n?stars(st.avg):""}</span> ${st.n?T("平均 {a} · {n} 則書評",{a:st.avg.toFixed(1),n:st.n}):T("還沒有書評")}</p>
+  ${pick?`<p><span class="tag" style="margin:0">${T("站長推薦")}</span> ${esc(pick.blurb)}</p>`:""}
+  <p class="note">${isPick?T("站長從「我的書單」推薦"):esc(T("由 {a} 加入",{a:b.addedByName||T("書友")}))}${(b.sources||[]).length?` · ${T("資料來自")} ${b.sources.map(s=>{ const l = safeImg((b.links||{})[s]); return l?`<a href="${esc(l)}" target="_blank" rel="noopener">${esc(s)}</a>`:esc(s); }).join(" · ")}`:""}</p>
+  ${b.summary?`<p>${esc(b.summary)}</p>`:""}
+  ${S.user?`<div class="seg" role="group" aria-label="${T("我的閱讀狀態")}">${Object.entries(STATUS).map(([k,v])=>`<button data-status="${k}" aria-pressed="${S.status[id]===k}">${T(v)}</button>`).join("")}</div>`:""}
+  ${groups.length?`<div class="rd">${groups.map(([v,ns])=>`<div><b>${T(v)}</b> ${esc(joinNames(ns))}</div>`).join("")}</div>`:""}
+  <div class="addto">${S.user?(myLists.length?`<label class="note" for="addList">${T("加到我的書單")}</label><select id="addList">${myLists.map(l=>`<option value="${esc(l.id)}">${esc(l.title)}</option>`).join("")}</select><button class="mini" data-act="addToList">${T("加入")}</button>`:`<span class="note">${T("你還沒有自己的書單，可以在頁面最下面開一張。")}</span>`):""}${isPick&&S.user&&!onShelf(b)?`<button class="mini" data-act="pickToShelf">${T("也放上大家的書架")}</button>`:""}${S.admin&&!isPick?`<button class="del" data-act="hideBook">${T("從書架移除")}</button>`:""}</div>
+  ${S.reads.filter(r=>r.book===id).map(r=>`<p><button class="mini" data-read="${esc(r.id)}">${T("這本正在共讀，去看討論")}</button></p>`).join("")}
+  ${S.user ? `<details class="more"><summary>${T("推薦給書友")}</summary><form id="recForm"><select id="recTo" aria-label="${T("推薦給誰")}">${S.people.filter(p=>p.uid!==S.user.uid).map(p=>`<option value="${esc(p.uid)}">${esc(p.name)}</option>`).join("")}</select><textarea id="recWhy" maxlength="500" placeholder="${T("為什麼推薦這本？")}"></textarea><button class="mini" type="submit">${T("送出推薦")}</button></form></details>
+  <details class="more"><summary>${T("摘一句")}</summary><form id="qForm"><textarea id="qText" maxlength="300" placeholder="${T("摘短短一兩句就好")}"></textarea><input id="qPage" maxlength="20" placeholder="${T("頁碼或章節")}" aria-label="${T("頁碼或章節")}"><button class="mini" type="submit">${T("加到摘句牆")}</button></form></details>` : ""}
+  ${S.admin && !S.reads.some(r=>r.book===id) ? `<details class="more"><summary>${T("開共讀")}</summary><form id="readForm"><input id="readChapters" type="number" min="1" max="500" inputmode="numeric" placeholder="${T("這本書共幾章")}" aria-label="${T("這本書共幾章")}"><button class="mini" type="submit">${T("開始共讀")}</button></form></details>` : ""}
+  <div id="films">${filmsHtml(id)}</div>
+ </div></div>
+ <div class="sec">
+  ${S.user?`<h3>${T("寫書評")}</h3>
+  <form id="rvForm">
+   <div class="rate" role="group" aria-label="${T("評分")}">${[1,2,3,4,5].map(n=>`<button type="button" data-rate="${n}" class="${n<=d.s?"on":""}" aria-label="${n}">★</button>`).join("")}</div>
+   <textarea id="rvText" maxlength="2000" placeholder="${T("你怎麼看這本書？")}">${esc(d.t)}</textarea>
+   <div class="vis" role="radiogroup" aria-label="${T("誰看得到")}">${Object.entries(VIS).map(([k,v])=>`<label><input type="radio" name="vis" value="${k}" ${d.v===k?"checked":""}>${T(v)}</label>`).join("")}</div>
+   <label class="spchk"><input type="checkbox" id="rvSp" ${d.sp?"checked":""}>${T("有劇透（別人要點開才看得到內容）")}</label>
+   <p class="note" id="rvNote" style="margin:0">${T("公開：大家看到你的名字。匿名：大家看得到內容，看不到是誰寫的。私人：只有你自己看得到。每本書每人一則，再寫一次會蓋掉舊的。")}</p>
+   <button class="go" type="submit">${T("發布")}</button>
+  </form>`:`<p class="note">${T("登入後就能寫書評、標記閱讀狀態。")}</p>`}
+  <h3>${T("書友的書評")}</h3>
+  ${rs.length? rs.map(r=>`<div class="rv"><div class="who">${esc(who(r))}${r.v!=="pub"?`<span class="tag">${T(VIS[r.v])}</span>`:""}${r.sp?`<span class="tag">${T("劇透")}</span>`:""} · <span class="stars">${stars(r.s)}</span> · ${esc(day(r.ts))}${mine(r)||S.admin?`<button class="del" data-del="${esc(r.id)}">${T("刪除")}</button>`:""}</div>${reviewText(r)}</div>`).join("") : `<p class="note">${S.user||S.store?.kind==="demo"?T("還沒有人寫，來當第一個吧。"):T("登入後就能看到朋友的書評。")}</p>`}
+ </div>`;
+ if (!$("dlg").open) $("dlg").showModal();
+ loadFilms(b);
+}
+
+function redrawReviews(){ drawFeed(); if (S.ui.open && $("dlg").open && !S.ui.open.startsWith("read:")) openBook(S.ui.open); }
+async function translateReview(id){
+ const r = S.reviews.find(x => x.id === id); if (!r) return;
+ const k = trKey(r), old = S.ui.tr[k];
+ if (old && old.text) { old.hide = false; redrawReviews(); return; }
+ S.ui.tr[k] = {busy: true}; redrawReviews();
+ try {
+  const out = await window.TRANSLATE.translate(r.t, I.lang);
+  S.ui.tr[k] = {text: out.text, by: out.by};
+ } catch (e) {
+  const demo = S.store && S.store.kind === "demo" && S.store.demoTranslation && S.store.demoTranslation(id, I.lang);
+  S.ui.tr[k] = demo ? {text: demo, by: T("示範")} : {err: true};
+ }
+ redrawReviews();
+}
+
+// ---- 共讀 ----
+const readOf = id => S.reads.find(r => r.id === id);
+const myCh = r => { const m = S.user && r.members.find(x => x.uid === S.user.uid); return m ? m.ch : null; };
+const bar = (ch, n) => `<span class="pbar"><span style="width:${Math.round(100 * Math.min(ch, n) / Math.max(n, 1))}%"></span></span>`;
+function drawReads(){
+ const rs = [...S.reads].sort((a,b)=>b.ts-a.ts);
+ $("rgrid").innerHTML = rs.length ? rs.map(r => { const b = findBook(r.book) || {title:"?", author:""}; const me = myCh(r);
+  return `<button class="rcard" data-read="${esc(r.id)}">${cover(b)}<span><span class="bt">${esc(tt(b))}</span><br><span class="sync">${esc(T("{n} 章 · {m} 人參加", {n: r.chapters, m: r.members.length}))}</span>
+  ${r.members.slice(0,6).map(m=>`<span class="prow2"><span>${esc(nameOf(m))}</span>${bar(m.ch, r.chapters)}<span class="note">${m.ch}/${r.chapters}</span></span>`).join("")}
+  <span class="status">${me == null ? T("還沒加入") : T("我讀到第 {n} 章", {n: me})}</span></span></button>`; }).join("")
+  : `<p class="note">${S.user||S.store?.kind==="demo" ? T("還沒有共讀。站長打開一本書就能開一個。") : T("登入後就能參加共讀。")}</p>`;
+}
+function openRead(id){
+ const r = readOf(id); if (!r) { if ($("dlg").open) $("dlg").close(); return; }
+ S.ui.open = "read:" + id;
+ const b = findBook(r.book) || {title:"?", author:""}, me = myCh(r), lim = me == null ? 0 : me;
+ const posts = r.posts.filter(p => p.ch <= lim).sort((a,c) => a.ch - c.ch || a.ts - c.ts);
+ const hidden = r.posts.length - posts.length;
+ const chs = [...new Set(posts.map(p => p.ch))];
+ const opt = (n, sel, from = 0) => Array.from({length: n - from + 1}, (_, i) => i + from).map(i => `<option value="${i}" ${i===sel?"selected":""}>${i===0?T("還沒開始"):T("第 {n} 章",{n:i})}</option>`).join("");
+ $("dlgBody").innerHTML = `
+ <div class="dh"><div>${cover(b)}</div><div>
+  <h2>${esc(T("共讀：{a}", {a: tt(b)}))}</h2>
+  <p class="note">${esc(T("{a} 開的共讀 · {n} 章", {a: r.hostName, n: r.chapters}))}</p>
+  ${S.user ? `<p><label for="readCh">${T("我讀到")}</label> <select id="readCh" data-readid="${esc(r.id)}">${opt(r.chapters, lim)}</select> ${me == null ? `<span class="note">${T("選了就算加入")}</span>` : ""}</p>` : `<p class="note">${T("登入後就能參加共讀。")}</p>`}
+  <div class="rd">${r.members.map(m=>`<div class="prow2"><span>${esc(nameOf(m))}</span>${bar(m.ch, r.chapters)}<span class="note">${m.ch}/${r.chapters}</span></div>`).join("")}</div>
+  <div class="addto"><button class="mini" data-book="${esc(r.book)}">${T("看這本書")}</button>${S.admin?`<button class="del" data-rdel="${esc(r.id)}">${T("結束並刪除共讀")}</button>`:""}</div>
+ </div></div>
+ <div class="sec">
+  <h3>${T("討論")}</h3>
+  ${chs.length ? chs.map(c => `<div class="chap"><h4>${T("第 {n} 章",{n:c})}</h4>${posts.filter(p=>p.ch===c).map(p=>`<div class="rv"><div class="who">${esc(nameOf(p))} · ${esc(day(p.ts))}${(S.user&&p.uid===S.user.uid)||S.admin?`<button class="del" data-rpdel="${esc(p.id)}">${T("刪除")}</button>`:""}</div><p>${esc(p.t)}</p></div>`).join("")}</div>`).join("") : `<p class="note">${T("你讀到的章節還沒有人留言。")}</p>`}
+  ${hidden ? `<p class="note">${T("還有 {n} 則在你還沒讀到的章節，讀到了就看得到。", {n: hidden})}</p>` : ""}
+  ${S.user && lim > 0 ? `<form id="rpForm" data-readid="${esc(r.id)}"><label class="note" for="rpCh">${T("在哪一章留言")}</label><select id="rpCh">${opt(lim, lim, 1)}</select><textarea id="rpText" maxlength="2000" placeholder="${T("讀到這裡，你在想什麼？")}"></textarea><button class="go" type="submit">${T("留言")}</button></form>` : S.user ? `<p class="note">${T("先選你讀到第幾章，就能留言。")}</p>` : ""}
+ </div>`;
+ if (!$("dlg").open) $("dlg").showModal();
+}
+
+// ---- 指定推薦 ----
+function drawRecs(){
+ const inn = S.user ? S.recs.filter(r => r.to === S.user.uid).sort((a,b)=>b.ts-a.ts) : [];
+ const out = S.user ? S.recs.filter(r => r.from === S.user.uid).sort((a,b)=>b.ts-a.ts) : [];
+ const waiting = inn.filter(r => !r.reply).length;
+ $("recBadge").textContent = waiting ? String(waiting) : "";
+ const card = (r, incoming) => { const b = findBook(r.book) || {title:"?", author:""};
+  return `<div class="rec"><button class="rcov" data-book="${esc(r.book)}">${cover(b)}</button><div>
+  <div class="bt">${esc(tt(b))}</div>
+  <div class="who">${esc(incoming ? T("{a} 推薦給你", {a: r.fromName}) : T("你推薦給 {a}", {a: r.toName}))} · ${esc(day(r.ts))}</div>
+  <p>${esc(r.why)}</p>
+  ${r.reply ? `<p class="reply"><b>${esc(incoming ? T("你的回覆") : T("{a} 的回覆", {a: r.toName}))}</b> ${esc(r.reply)}</p>`
+   : incoming ? `<form class="recReply" data-rec="${esc(r.id)}"><textarea maxlength="1000" placeholder="${T("讀完想說什麼？")}" aria-label="${T("回覆")}"></textarea><button class="mini" type="submit">${T("回覆")}</button></form>` : `<p class="note">${T("還沒回覆")}</p>`}
+  <button class="rm" data-recdel="${esc(r.id)}">${T("刪除")}</button></div></div>`; };
+ $("recIn").innerHTML = inn.length ? inn.map(r => card(r, true)).join("") : `<p class="note">${S.user ? T("還沒有人推薦書給你。") : T("登入後就能看到書友推薦給你的書。")}</p>`;
+ $("recOut").innerHTML = out.length ? out.map(r => card(r, false)).join("") : `<p class="note">${T("打開任何一本書，就能推薦給某位書友。")}</p>`;
+}
+
+// ---- 摘句牆 ----
+function drawQuotes(){
+ const qs = [...S.quotes].sort((a,b)=>b.ts-a.ts);
+ $("qwall").innerHTML = qs.length ? page("quotes", qs).map(q => { const b = findBook(q.book) || {title:"?", author:""}; const cs = coverList(b); const h = hash(b.title);
+  return `<figure class="qcard"><button class="qimg" data-book="${esc(q.book)}" style="${cv(b.title)}">${cs.length?`<img src="${esc(cs[0])}" data-next="${esc(cs.slice(1).join(" "))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="nextCover(this)">`:`<span class="vt">${esc(tt(b))}</span>`}</button>
+  <blockquote>${esc(q.text)}</blockquote>
+  <figcaption>《${esc(tt(b))}》${q.page?` · ${esc(q.page)}`:""}<br><span class="note">${esc(nameOf(q))}</span>${(S.user&&q.uid===S.user.uid)||S.admin?` <button class="rm" data-qdel="${esc(q.id)}">${T("刪除")}</button>`:""}</figcaption></figure>`; }).join("")
+  : (page("quotes", []), `<p class="note">${S.user||S.store?.kind==="demo" ? T("還沒有摘句。打開任何一本書就能摘一句。") : T("登入後就能看到摘句牆。")}</p>`);
+}
+
+// ---- 書影連動 ----
+function filmsHtml(id){
+ const f = S.ui.films[id];
+ if (f === undefined) return `<p class="note">${T("正在查有沒有改編電影或劇集…")}</p>`;
+ if (!f.length) return "";
+ return `<h3>${T("改編影視")}</h3><ul class="films">${f.map(x=>`<li><b>${esc(x.title)}</b>${x.year?` · ${esc(x.year)}`:""} · ${T(x.kind==="tv"?"劇集":"電影")}${x.demo?` <span class="tag">${T("示範")}</span>`:""}<br><a href="${esc(window.FILMS.screenLink)}" target="_blank" rel="noopener">${T("到影窗搜這部")}</a>${x.tmdb?` · <a href="${esc(x.tmdb)}" target="_blank" rel="noopener">TMDB</a>`:""}${x.wikidata?` · <a href="${esc(x.wikidata)}" target="_blank" rel="noopener">Wikidata</a>`:""}</li>`).join("")}</ul>`;
+}
+async function loadFilms(b){
+ if (S.ui.films[b.id] !== undefined || S.ui.films["_busy" + b.id]) return;
+ S.ui.films["_busy" + b.id] = 1;
+ let out;
+ try { out = await window.FILMS.find(b); }
+ catch (e) { const demo = S.store && S.store.kind === "demo" && S.store.demoFilms && S.store.demoFilms[b.id]; out = demo ? demo.map(x => ({...x, demo: true})) : []; }
+ S.ui.films[b.id] = out;
+ if (S.ui.open === b.id && $("films")) $("films").innerHTML = filmsHtml(b.id);
+}
+
+// ---- 搜書 ----
+let qTimer = 0, qSeq = 0;
+function onQuery(q){
+ S.ui.q = q.trim(); clearTimeout(qTimer);
+ if (!S.ui.q) { S.ui.res = null; $("results").hidden = true; return; }
+ S.ui.res = {loading:true, results:[], status:[]}; drawResults();
+ const my = ++qSeq;
+ qTimer = setTimeout(async () => {
+  const r = await BS.search(S.ui.q).catch(() => ({results:[], status:[]}));
+  if (my !== qSeq) return;
+  const allDown = !r.status.some(s => s.ok);
+  if (allDown && S.store && S.store.kind === "demo") {
+   const low = BS.norm(S.ui.q);
+   r.results = DEMO_ONLINE.filter(b => BS.norm(b.title+b.author).includes(low)); r.demo = true;
+  }
+  S.ui.res = r; drawResults();
+ }, 450);
+}
+function drawResults(){
+ const box = $("results"), r = S.ui.res; if (!r) { box.hidden = true; return; }
+ const low = BS.norm(S.ui.q);
+ const hits = allBooks().filter(b => BS.norm(b.title+b.author+(b.isbn||"")).includes(low)).slice(0,5);
+ let h = "";
+ if (hits.length) h += `<div class="reshead">${T("書架上已有")}</div>` + hits.map(b=>`<div class="res"><div><div class="t">${esc(tt(b))}</div><div class="m">${esc(ta(b))}</div></div><button class="add" data-book="${esc(b.id)}">${T("打開")}</button></div>`).join("");
+ h += `<div class="reshead">${T("網上找到")}</div>`;
+ if (r.loading) h += `<div class="res"><div class="m">${T("正在問 Google Books、Open Library、Wikidata…")}</div></div>`;
+ else {
+  h += r.results.length ? r.results.slice(0,15).map((b,i)=>{ const sh = onShelf(b); return `<div class="res"><div><div class="t">${esc(tt(b))}</div><div class="m">${esc(ta(b))}${b.year?` · ${esc(b.year)}`:""}</div><div class="srcs">${b.sources.map(s=>{ const l = safeImg((b.links||{})[s]); return l?`<a class="src" href="${esc(l)}" target="_blank" rel="noopener">${esc(s)}</a>`:`<span class="src">${esc(s)}</span>`; }).join("")}</div></div>${sh?`<button class="add" data-book="${esc(sh.id)}">${T("已在書架")}</button>`:`<button class="add" data-add="${i}">${T("加入書架")}</button>`}</div>`; }).join("") : `<div class="res"><div class="m">${T("網上沒找到。可以在下面手動加。")}</div></div>`;
+  h += `<div class="stat">${r.demo?T("在這個預覽裡連不上搜書來源，上面是示範結果。"):r.status.map(s=>`${s.name} ${s.ok?T("✓ {n} 筆",{n:s.n}):T("連不上，已跳過")}`).join(" · ") + (r.status.some(s=>s.name==="Google Books"&&s.ok)?" · Powered by Google":"")}</div>`;
+  h += `<form class="manual" id="manual"><input id="mTitle" placeholder="${T("書名")}" maxlength="300" aria-label="${T("書名")}" value="${esc(S.ui.q)}"><input id="mAuthor" placeholder="${T("作者")}" maxlength="300" aria-label="${T("作者")}"><input id="mYear" placeholder="${T("年份")}" maxlength="12" inputmode="numeric" aria-label="${T("年份")}"><button class="add" type="submit" style="margin:0">${T("手動加入")}</button></form>`;
+ }
+ box.innerHTML = h; box.hidden = false;
+}
+async function addFromResult(b){
+ if (!need()) return;
+ const ex = onShelf(b); if (ex) { openBook(ex.id); return; }
+ const book = {title:b.title, author:b.author||"", titleEn:b.titleEn||"", authorEn:b.authorEn||"", year:String(b.year||""), isbn:b.isbn||"", covers:coverList(b), links:b.links||{}, summary:(b.summary||"").slice(0,1000), sources:(b.sources||[]).slice(0,6)};
+ await run(S.store.addBook(book).then(id => { toast(T("已加進大家的書架")); if (S.ui.view !== "shelf") location.hash = "shelf"; $("results").hidden = true; S.ui.res = null; $("q").value = ""; if (id) setTimeout(()=>openBook(id), 300); }));
+}
+
+// ---- 事件 ----
+document.addEventListener("click", e => {
+ const t = e.target.closest("button");
+ if (!t) { if (!e.target.closest(".search")) $("results").hidden = true; return; }
+ const u = S.ui;
+ if (t.dataset.lang) { I.set(t.dataset.lang); drawAll(); }
+ else if (t.dataset.tab) { u.tab = t.dataset.tab; u.page.shelf = 0; drawTabs(); drawShelf(); }
+ else if (t.dataset.view) { location.hash = t.dataset.view; }
+ else if (t.dataset.pg) { const [k, n] = t.dataset.pg.split("|"); u.page[k] = Math.max(0, +n); ({picks:drawPicks, shelf:drawShelf, lists:drawLists, quotes:drawQuotes})[k](); document.querySelector(`[data-view-of="${k}"]`).scrollIntoView(); }
+ else if (t.dataset.tr) translateReview(t.dataset.tr);
+ else if (t.dataset.read) { $("results").hidden = true; openRead(t.dataset.read); }
+ else if (t.dataset.rdel) { if (t.dataset.armed) run(S.store.delRead(t.dataset.rdel).then(()=>$("dlg").close())); else { t.dataset.armed = 1; t.textContent = T("再按一次確定刪除"); } }
+ else if (t.dataset.rpdel) run(S.store.delReadPost(t.dataset.rpdel));
+ else if (t.dataset.recdel) { if (t.dataset.armed) run(S.store.delRec(t.dataset.recdel)); else { t.dataset.armed = 1; t.textContent = T("再按一次確定刪除"); } }
+ else if (t.dataset.qdel) { if (t.dataset.armed) run(S.store.delQuote(t.dataset.qdel)); else { t.dataset.armed = 1; t.textContent = T("再按一次確定刪除"); } }
+ else if (t.dataset.tro) { const tr = S.ui.tr[t.dataset.tro + "|" + I.lang]; if (tr) { tr.hide = true; redrawReviews(); } }
+ else if (t.dataset.spoil) { u.shown.add(t.dataset.spoil); drawFeed(); if (u.open && $("dlg").open) openBook(u.open); }
+ else if (t.dataset.book) { $("results").hidden = true; if (u.open !== t.dataset.book) u.draft = {s:0,t:"",v:"pub",sp:false}; openBook(t.dataset.book); }
+ else if (t.dataset.add) addFromResult(S.ui.res.results[+t.dataset.add]);
+ else if (t.dataset.status) { if (need()) { const st = S.status[u.open] === t.dataset.status ? null : t.dataset.status; run(S.store.setStatus(u.open, st)); } }
+ else if (t.dataset.rate) { u.draft.s = +t.dataset.rate; openBook(u.open); }
+ else if (t.dataset.del) { const r = S.reviews.find(x => x.id === t.dataset.del); if (r) run(S.store.delReview(r)); }
+ else if (t.dataset.lvis) { const l = S.lists.find(x=>x.id===t.dataset.lvis); if (l) run(S.store.updateList(l.id, {v: l.v==="priv"?"pub":"priv"})); }
+ else if (t.dataset.ldel) { if (t.dataset.armed) run(S.store.delList(t.dataset.ldel)); else { t.dataset.armed = 1; t.textContent = T("再按一次確定刪除"); } }
+ else if (t.dataset.lrm) { const [lid, bid] = t.dataset.lrm.split("|"); const l = S.lists.find(x=>x.id===lid); if (l) run(S.store.updateList(lid, {books: l.books.filter(x=>x!==bid)})); }
+ else if (t.dataset.act === "addToList") { const l = S.lists.find(x=>x.id===$("addList").value); if (l && !l.books.includes(u.open)) run(S.store.updateList(l.id, {books:[...l.books, u.open].slice(0,200)}).then(()=>toast(T("已加到「{a}」",{a:l.title})))); else toast(T("這本已經在書單裡了")); }
+ else if (t.dataset.act === "pickToShelf") { const b = findBook(u.open); if (b) addFromResult({...b, sources:["我的書單"]}); }
+ else if (t.dataset.act === "hideBook") { if (t.dataset.armed) run(S.store.hideBook(u.open).then(()=>{ $("dlg").close(); toast(T("已從書架移除")); })); else { t.dataset.armed = 1; t.textContent = T("再按一次確定移除"); } }
+ else if (t.id === "dlgX") $("dlg").close();
+ else if (t.id === "signin") run(S.store.signIn());
+ else if (t.id === "signout") run(S.store.signOut());
+});
+document.addEventListener("input", e => {
+ if (e.target.id === "q") onQuery(e.target.value);
+ if (e.target.id === "rvText") S.ui.draft.t = e.target.value;
+ if (e.target.name === "vis") S.ui.draft.v = e.target.value;
+ if (e.target.id === "rvSp") S.ui.draft.sp = e.target.checked;
+});
+document.addEventListener("change", e => {
+ if (e.target.id === "rvSp") S.ui.draft.sp = e.target.checked;
+ if (e.target.id === "sort") { S.ui.sort = e.target.value; S.ui.page.shelf = 0; drawShelf(); }
+ if (e.target.id === "role" && S.store.setPerson) S.store.setPerson(e.target.value);
+ if (e.target.id === "readCh" && need()) run(S.store.setReadProgress(e.target.dataset.readid, +e.target.value));
+});
+document.addEventListener("submit", e => {
+ e.preventDefault();
+ const f = e.target;
+ if (f.id === "rvForm") {
+  const d = S.ui.draft;
+  if (!d.s || !d.t.trim()) { $("rvNote").textContent = T("先給個評分，再寫幾句。"); return; }
+  run(S.store.saveReview(S.ui.open, {s:d.s, t:d.t.trim(), v:d.v, sp:!!d.sp}).then(()=>{ S.ui.draft = {s:0,t:"",v:"pub",sp:false}; toast(T("書評已發布")); }));
+ }
+ if (f.id === "newList") { if (!need()) return; const title = $("newListTitle").value.trim(); if (!title) return; run(S.store.createList({title, v:$("newListVis").value}).then(()=>{ $("newListTitle").value = ""; })); }
+ if (f.id === "rpForm") { const t = $("rpText").value.trim(); if (!t) return; run(S.store.postRead(f.dataset.readid, {ch: +$("rpCh").value, t}).then(()=>toast(T("已留言")))); }
+ if (f.id === "recForm") { const to = $("recTo").value, why = $("recWhy").value.trim(); if (!to) { toast(T("還沒有其他書友可以推薦")); return; } if (!why) { toast(T("寫一句為什麼推薦吧")); return; } const p = S.people.find(x=>x.uid===to); run(S.store.recommend({book: S.ui.open, to, toName: p ? p.name : "", why}).then(()=>toast(T("已推薦給 {a}", {a: p ? p.name : ""})))); }
+ if (f.id === "qForm") { const text = $("qText").value.trim(); if (!text) return; run(S.store.addQuote({book: S.ui.open, text, page: $("qPage").value.trim()}).then(()=>toast(T("已加到摘句牆")))); }
+ if (f.id === "readForm") { const n = Math.round(+$("readChapters").value); if (!(n >= 1 && n <= 500)) { toast(T("章數要是 1 到 500")); return; } const book = S.ui.open; run(S.store.openRead({book, chapters: n}).then(()=>{ toast(T("共讀開好了")); $("dlg").close(); location.hash = "reads"; })); }
+ if (f.classList.contains("recReply")) { const v = f.querySelector("textarea").value.trim(); if (v) run(S.store.replyRec(f.dataset.rec, v)); }
+ if (f.id === "manual") { const title = $("mTitle").value.trim(); if (!title) return; addFromResult({title, author:$("mAuthor").value.trim(), year:$("mYear").value.trim(), sources:["手動加入"]}); }
+});
+$("dlg").addEventListener("close", () => { S.ui.open = null; });
+
+// ---- 資料層接口 ----
+window.APP = {
+ setUser(user, {admin} = {}) { S.user = user || null; S.admin = !!admin && !!user; if (!user) { S.reviews = []; S.lists = []; S.reading = []; S.status = {}; S.people = []; S.reads = []; S.recs = []; S.quotes = []; } drawAll(); },
+ setData(d) {
+  Object.assign(S, d);
+  S.reading = S.reading || [];
+  S.status = Object.fromEntries(S.reading.filter(r => S.user && r.uid === S.user.uid).map(r => [r.book, r.st]));
+  drawAll();
+ },
+ offline(flag) { S.offline = !!flag; drawTop(); },
+ error(e) { toast(T("資料庫出了點問題：") + (e && e.message || "")); },
+ useStore(store) { S.store = store; drawAll(); }
+};
+
+I.init();
+drawAll();
+Promise.all([
+ fetch("data/books.json").then(r=>r.json()).catch(()=>[]),
+ fetch("data/picks.json").then(r=>r.json()).catch(()=>[])
+]).then(([b,p]) => {
+ S.seed = Array.isArray(b) ? b : []; S.picks = Array.isArray(p) ? p : [];
+ const useCloud = window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.apiKey;
+ const sc = document.createElement("script");
+ if (useCloud) sc.type = "module";
+ sc.src = useCloud ? "store-firebase.js" : "store-demo.js";
+ // 示範資料層在這裡啟動；Firebase 那一層連上之後會自己呼叫 APP.useStore。
+ sc.onload = () => { if (!useCloud && window.STORE) { S.store = window.STORE; S.store.init(window.APP); } };
+ sc.onerror = () => { S.offline = true; drawAll(); };
+ document.body.appendChild(sc);
+ drawAll();
+});
+}
+</script>
+</body>
+</html>
